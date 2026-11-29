@@ -14,17 +14,21 @@ const SHIPPING_RATES = {            // by method, then destination (CA, US, INT)
 let products = [];
 let cart = JSON.parse(localStorage.getItem(CART_KEY)) || [];
 
-/* ---------- small helpers ---------- */
+//small helpers
 
+// formatting the dollar amount
 function money(amount) {
   return '$' + amount.toFixed(2);
 }
 
 // Lab 10, Exercise 10.1: Array.find()
+
+// looks up product object
 function findProduct(id) {
   return products.find(p => p.id === id);
 }
 
+// Converts a  rating into a 5 character star string
 function stars(rating) {
   const filled = Math.round(rating);
   let output = '';
@@ -39,6 +43,7 @@ function stars(rating) {
 }
 
 // Lab 9a, Exercise 9a.3: while (list.firstChild) with removeChild()
+// Removes all child nodes from a DOM element
 function clearElement(el) {
   while (el.firstChild) {
     el.removeChild(el.firstChild);
@@ -46,6 +51,7 @@ function clearElement(el) {
 }
 
 // Lab 9a, Exercise 9a.2 & 9a.3: document.createElement() and textContent
+// Creates an element with optional CSS classes
 function makeElement(tag, className, text) {
   const el = document.createElement(tag);
   if (className) {
@@ -58,6 +64,7 @@ function makeElement(tag, className, text) {
 }
 
 // Lab 9a, Exercise 9a.3 & 9a.4 / Lab 10, Exercise 10.7: appendChild() and setTimeout()
+// Displays a temporary notification banner that clears after 2.5 seconds
 function showToast(message) {
   const toastArea = document.querySelector('#toast-area');
   clearElement(toastArea);
@@ -70,16 +77,19 @@ function showToast(message) {
   }, 2500);
 }
 
-/* ---------- data loading ---------- */
+// data loading 
 
-// Lab 10, Exercise 10.10 & 10.11: async/await, fetch(), try...catch, and localStorage
+// Lab 10, Exercise 10.10 & 10.11: async/await, fetch(), try catch, and localStorage
+// Returns cached products if available. Otherwise fetches from API and caches them
 async function loadProducts() {
   try {
     const saved = JSON.parse(localStorage.getItem(PRODUCTS_KEY));
     if (saved && saved.length > 0) {
       return saved;
     }
+
   } catch (error) {
+// Clear corrupted JSON so future loads can recover cleanly
     localStorage.removeItem(PRODUCTS_KEY); // Lab 10, Exercise 10.11: localStorage.removeItem()
   }
 
@@ -92,9 +102,10 @@ async function loadProducts() {
   return json.products;
 }
 
-/* ---------- view switching ---------- */
+// view switching
 
 // Lab 9a, Exercise 9a.2 & 9a.10: for...of loop, querySelector(), and style.display
+// Toggles visibility across single-page sections and refreshes cart contents when opened
 function showView(name) {
   for (let view of VIEWS) {
     const section = document.querySelector(`#${view}`);
@@ -113,9 +124,10 @@ function showView(name) {
   }
 }
 
-/* ---------- cart logic ---------- */
+// cart logic
 
 // Lab 10, Exercise 10.11: localStorage.setItem() and JSON.stringify()
+// updates the header item count badge
 function saveCart() {
   localStorage.setItem(CART_KEY, JSON.stringify(cart));
   let totalQty = 0;
@@ -126,6 +138,8 @@ function saveCart() {
 }
 
 // Lab 10, Exercise 10.1 & 10.11: Array.find() and Array.push()
+// Increments quantity if the product is already in the cart, or adds a new entry
+
 function addToCart(id, qty) {
   const existing = cart.find(item => item.id === id);
   if (existing) {
@@ -138,6 +152,7 @@ function addToCart(id, qty) {
 }
 
 // Lab 10, Exercise 10.1: Array.filter()
+// Removes all entries matching the given product ID
 function removeFromCart(id) {
   cart = cart.filter(item => item.id !== id);
   saveCart();
@@ -145,6 +160,7 @@ function removeFromCart(id) {
 }
 
 // Lab 9a, Exercise 9a.7: reading form input values and updating calculations
+// Computes subtotal, shipping fee, tax, and grand total
 function calculateTotals() {
   const method = document.querySelector('#ship-method').value;
   const dest = document.querySelector('#ship-dest').value;
@@ -156,6 +172,7 @@ function calculateTotals() {
   }
 
   let shipping = SHIPPING_RATES[method][dest];
+  // Free shipping applies when merchandise exceeds limit or cart is empty
   if (merchandise > FREE_SHIPPING_OVER || cart.length === 0) {
     shipping = 0;
   }
@@ -170,6 +187,7 @@ function calculateTotals() {
 }
 
 // Lab 9a, Exercise 9a.7: updating textContent with .toFixed(2)
+// Writes calculated order summary amounts into the DOM
 function renderCartSummary() {
   const totals = calculateTotals();
   document.querySelector('#sum-merch').textContent = money(totals.merchandise);
@@ -179,6 +197,7 @@ function renderCartSummary() {
 }
 
 // Lab 9a, Exercise 9a.3 & 9a.8: createElement(), setAttribute(), dataset, and appendChild()
+// Renders each cart line item, toggles controls, and updates totals
 function renderCart() {
   const container = document.querySelector('#cart-items');
   const isEmpty = (cart.length === 0);
@@ -192,6 +211,8 @@ function renderCart() {
       const p = findProduct(item.id);
       const row = makeElement('div', 'cart-row');
 
+
+      // Item column: remove button, thumbnail image, and product title
       const itemCol = makeElement('div', 'cart-item');
 
       const removeBtn = makeElement('button', 'remove-btn', '−');
@@ -209,6 +230,8 @@ function renderCart() {
       itemCol.appendChild(img);
       itemCol.appendChild(titleSpan);
 
+
+// Pricing and quantity columns
       const priceSpan = makeElement('span', null, money(p.price));
       const qtySpan = makeElement('span', null, item.qty);
       const subtotalSpan = makeElement('span', null, money(p.price * item.qty));
@@ -223,13 +246,14 @@ function renderCart() {
   }
 
   // Lab 9a, Exercise 9a.2: querySelectorAll() with for...of loop
+  // Disable shipping and checkout controls when there are no items in the cart
   const controls = document.querySelectorAll('#ship-method, #ship-dest, #checkout');
   for (let el of controls) {
     el.disabled = isEmpty;
   }
   renderCartSummary();
 }
-
+// Clears the cart, and returns to the home view
 function checkout() {
   cart = [];
   saveCart();
@@ -237,9 +261,10 @@ function checkout() {
   showView('home');
 }
 
-/* ---------- product cards, home ---------- */
+// product cards, home
 
 // Lab 9a, Exercise 9a.3 & 9a.8: building DOM card hierarchy with setAttribute() and dataset
+// Builds a product card  and quick-add
 function createCardElement(p) {
   const article = makeElement('article', 'card');
 
@@ -275,6 +300,7 @@ function createCardElement(p) {
 }
 
 // Lab 10, Exercise 10.1: Array.map() and Array.sort() with compare function
+// Sorts a copy of products by rating (descending) and displays up to 4 featured items
 function renderHome() {
   const copy = products.map(p => p);
   copy.sort((a, b) => {
@@ -291,9 +317,10 @@ function renderHome() {
   }
 }
 
-/* ---------- browse: filters, sort, results ---------- */
+// browse: filters, sort, results
 
 // Lab 9a, Exercise 9a.8 & Lab 10, Exercise 10.1: Array.sort(), createElement(), and createTextNode()
+// Dynamically generates sorted category checkboxes and 1 - 5 star rating filter checkboxes
 function buildFilters() {
   const categories = [];
   for (let p of products) {
@@ -336,6 +363,7 @@ function buildFilters() {
 }
 
 // Lab 9a, Exercise 9a.2 & Lab 10, Exercise 10.1: querySelectorAll() and Array.filter()
+// Reads current filter controls and returns matching products
 function getFilteredProducts() {
   const name = document.querySelector('#filter-name').value.toLowerCase();
 
@@ -364,6 +392,7 @@ function getFilteredProducts() {
 }
 
 // Lab 10, Exercise 10.1: Array.sort() with compare function
+// Sorts filtered products in place
 function sortProducts(list) {
   const key = document.querySelector('#sort').value;
   return list.sort((a, b) => {
@@ -377,6 +406,7 @@ function sortProducts(list) {
 }
 
 // Lab 9a, Exercise 9a.4: classList.add() and classList.remove()
+// Highlights labels whose checkbox is checked
 function markSelectedFilters() {
   const labels = document.querySelectorAll('#filter label');
   for (let label of labels) {
@@ -391,6 +421,7 @@ function markSelectedFilters() {
   }
 }
 
+// Applies active filters and sort order, updates result count, and renders cards or empty state
 function renderResults() {
   const list = sortProducts(getFilteredProducts());
   document.querySelector('#result-count').textContent = list.length;
@@ -410,6 +441,7 @@ function renderResults() {
 }
 
 // Lab 9a, Test Your Knowledge #4: resetting input values to ""
+// Resets all text, number, and checkbox filter inputs
 function clearFilters() {
   const textInputs = document.querySelectorAll('#filter input[type="text"], #filter input[type="number"]');
   for (let input of textInputs) {
@@ -422,9 +454,10 @@ function clearFilters() {
   renderResults();
 }
 
-/* ---------- single product ---------- */
+// single product view
 
 // Lab 9a, Exercise 9a.3 & 9a.8: createElement(), createTextNode(), and appendChild()
+// Builds a list of physical dimensions, warranty, shipping, and return details
 function createSpecificationsElement(p) {
   const ul = makeElement('ul');
 
@@ -448,6 +481,7 @@ function createSpecificationsElement(p) {
 }
 
 // Lab 9a, Exercise 9a.3 & 9a.8: building review DOM nodes
+// Renders rating stars, reviewer name, date, and comment for each product review
 function createReviewsElement(p) {
   const wrapper = makeElement('div');
 
@@ -473,6 +507,7 @@ function createReviewsElement(p) {
 }
 
 // Lab 9a, Exercise 9a.3 & 9a.8: constructing single-product view via DOM methods
+// Populates breadcrumb, product details, quantity buy box, and tabbed panels, then shows the view
 function showProduct(id) {
   const p = findProduct(id);
   const inStock = p.stock > 0;
@@ -592,6 +627,7 @@ function showProduct(id) {
 }
 
 // Lab 9a, Exercise 9a.4 & 9a.10: classList.add()/remove() and style.display
+// Activates the selected tab button and shows its content panel
 function switchTab(name) {
   const tabs = document.querySelectorAll('.tab');
   for (let tab of tabs) {
@@ -610,9 +646,10 @@ function switchTab(name) {
   }
 }
 
-/* ---------- routing & start-up ---------- */
+//routing & start-up 
 
 // Lab 9a, Exercise 9a.6 & Lab 10, Exercise 10.10: DOMContentLoaded with async handler
+// Handles navigation, product selection, cart changes, tabs, modal, and actions
 document.addEventListener('DOMContentLoaded', async () => {
   const about = document.querySelector('#about');
 
@@ -666,6 +703,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   // Lab 9a, Exercise 9a.7 & 9a.11: 'input' and 'change' event listeners
+  // render filtered results as filters/sort change; recalculate cart totals on shipping changes
   document.querySelector('#filter').addEventListener('input', renderResults);
   document.querySelector('#sort').addEventListener('change', renderResults);
   document.querySelector('#ship-method').addEventListener('change', renderCartSummary);
